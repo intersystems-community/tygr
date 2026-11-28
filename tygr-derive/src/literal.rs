@@ -19,7 +19,7 @@ pub(crate) fn expand(
             .into();
     }
     let tuple = balanced(&value.chars().map(char_grammar).collect::<Vec<_>>(), &pair);
-    quote! { ::tygr::__private::Token<#tuple> }.into()
+    quote! { ::tygr::Token<#tuple> }.into()
 }
 
 /// `ch`'s UTF-8 bytes as a tuple of `ByteEq`s.
