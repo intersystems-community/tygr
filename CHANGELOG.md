@@ -2,7 +2,9 @@
 
 All notable changes to `tygr` and `tygr-derive` are documented here.
 
-## [Unreleased]
+## [0.9.1] - 2026-11-28
+
+A literal's type has a public name, so one impl can cover every literal.
 
 ### Non-breaking Changes
 
