@@ -54,35 +54,56 @@ impl LiteralBuf {
     }
 }
 
-/// A fixed literal as byte atoms. Only [`Token`] parses one, asserting when
-/// its `parse_at` is instantiated (so on build, not `cargo check`) that
-/// each case variant is whole chars, so the byte level keeps `Parse`'s
-/// char-boundary rule.
-#[doc(hidden)]
-pub trait Literal: Copy + 'static {
+/// The text of a [`Token`], as [`StringEq!`](crate::StringEq) or
+/// [`StringEqCI!`](crate::StringEqCI) spells it in types: the bound that
+/// names every token.
+// Byte atoms. Only `Token` parses one, asserting when its `parse_at` is
+// instantiated (so on build, not `cargo check`) that each case variant is
+// whole chars, so the byte level keeps `Parse`'s char-boundary rule.
+pub trait Literal: Copy + 'static + private::Sealed {
     /// Does any part match other cases (contain an `Either`)?
+    #[doc(hidden)]
     const CASE_INSENSITIVE: bool;
     /// The literal's bytes.
+    #[doc(hidden)]
     const BUF: LiteralBuf;
     /// `BUF` as a slice.
+    #[doc(hidden)]
     const BYTES: &'static [u8] = Self::BUF.as_slice();
     /// The most bytes any of its case variants matches.
+    #[doc(hidden)]
     const LONGEST: usize;
     /// Is each `Either` side whole chars?
+    #[doc(hidden)]
     const WHOLE_CHARS: bool;
     /// The value matching `BYTES`.
+    #[doc(hidden)]
     const DEFAULT: Self;
     /// The bytes it can start with.
+    #[doc(hidden)]
     type Start: ByteSet;
 
     /// Match from `pos`: the value and the end.
+    #[doc(hidden)]
     fn match_at<S: Success>(input: &[u8], pos: usize) -> Option<(S::Output<Self>, usize)>;
 
     /// Write the matched bytes to `out` from `at`, returning the new end.
+    #[doc(hidden)]
     fn write(&self, out: &mut [u8], at: usize) -> usize;
 
     /// Where a match from `pos` ends, or else where it diverged.
+    #[doc(hidden)]
     fn reach(input: &[u8], pos: usize) -> Result<usize, usize>;
+}
+
+mod private {
+    use super::{ByteEq, Either};
+
+    /// Only what `StringEq!` and `StringEqCI!` expand to are literals.
+    pub trait Sealed {}
+    impl<const B: u8> Sealed for ByteEq<B> {}
+    impl<A: Sealed, B: Sealed> Sealed for (A, B) {}
+    impl<A: Sealed, B: Sealed> Sealed for Either<A, B> {}
 }
 
 impl<const B: u8> Literal for ByteEq<B> {
@@ -201,8 +222,26 @@ impl<G: Unambiguous> From<Token<G>> for () {
 /// text, the most any char's case mapping grows (`'ΐ'`: 2 bytes to 6).
 const LONGEST_CAP: usize = 3 * LiteralBuf::CAP;
 
-/// A `StringEq!` / `StringEqCI!` literal; keeps the matched `G`.
-#[doc(hidden)]
+/// What [`StringEq!`](crate::StringEq) and [`StringEqCI!`](crate::StringEqCI)
+/// expand to: the literal `G`, kept as matched. Each literal is a type of its
+/// own, and `Token<G>` names them all, e.g. to implement a trait for every
+/// one:
+///
+/// ```
+/// # use tygr::*;
+/// trait Canonical {
+///     fn canonical(self) -> Self;
+/// }
+///
+/// impl<G: Literal> Canonical for Token<G> {
+///     fn canonical(self) -> Self {
+///         Self::default()
+///     }
+/// }
+///
+/// type If = StringEqCI!("if");
+/// assert_eq!(If::parse("IF").unwrap().canonical().print(), "if");
+/// ```
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
 pub struct Token<G: Literal>(G);
 

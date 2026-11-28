@@ -255,7 +255,7 @@ pub use combinators::*;
 pub use grammar::*;
 pub use olc::*;
 pub use state::*;
-pub use token::{CharClass, StringOf, StringOf1};
+pub use token::{CharClass, Literal, StringOf, StringOf1, Token};
 pub use wrappers::*;
 
 // Paths the macros expand to, whatever the user has in scope.
@@ -263,7 +263,7 @@ pub use wrappers::*;
 pub mod __private {
     pub use crate::bnf::{inline_bnf, visit_inline};
     pub use crate::convert::{from_str, from_str_infallible, try_from, try_from_infallible};
-    pub use crate::token::{ByteEq, NonAsciiStart, Token, class_parse_at, class_to_bnf};
+    pub use crate::token::{ByteEq, NonAsciiStart, class_parse_at, class_to_bnf};
     pub use either::Either;
 }
 
@@ -293,7 +293,8 @@ pub use tygr_derive::Parse;
 pub use tygr_derive::Print;
 
 /// A literal-string grammar: `StringEq!("->")` matches exactly `->`, and is
-/// `Default`, to build one by hand (e.g. to print).
+/// `Default`, to build one by hand (e.g. to print). It expands to a
+/// [`Token`], which names every literal at once.
 /// In a generic type, std's derives (`Debug`, `Clone`, …) reject a type macro
 /// as a field: alias it first, `type Arrow = StringEq!("->");`.
 ///

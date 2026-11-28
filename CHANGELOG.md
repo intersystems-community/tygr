@@ -2,6 +2,14 @@
 
 All notable changes to `tygr` and `tygr-derive` are documented here.
 
+## [Unreleased]
+
+### Non-breaking Changes
+
+- `Token` and `Literal` are exported: `StringEq!` and `StringEqCI!` expand to
+  a `Token<G: Literal>`, so `impl<G: Literal> YourTrait for Token<G>` covers
+  every literal at once. `Literal` is sealed.
+
 ## [0.9.0] - 2026-11-15
 
 What a parse yields and what it traces are two type parameters, chosen at
